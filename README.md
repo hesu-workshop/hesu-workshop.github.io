@@ -9,6 +9,7 @@ site/
 ├── brand.html                 品牌规范（可对外分享的那一版）
 ├── 404.html                   自定义 404
 ├── favicon.ico
+├── manifest.webmanifest       PWA 清单（图标 / 主题色 / 名称）
 ├── assets/
 │   ├── tokens.css             ★ 唯一真源：颜色 / 字体 / 组件样式
 │   ├── og.png                 社交分享卡 1200×630
@@ -92,9 +93,16 @@ python3 -m http.server 8080
 `projects.json` 先作为单一真源存在，由 Actions 校验结构。
 以后若要改成前端读取 JSON 生成卡片，数据结构不用再动。
 
-## 接入联系表单（10 分钟）
+## 联系表单
 
-现在表单 `action="#"`，点了不会发送。接 [Web3Forms](https://web3forms.com) ——
+当前用 **`mailto:` 兜底**：访客点「发出去」会打开他自己的邮件客户端，收件人是
+`hello@hesu.works`，主题与正文由页面里的 JS 从表单字段拼好（`<select>` 取的是显示文字
+而不是英文 `value`，否则中文主题会变成 `brand` / `build`）。
+
+这是没有后端时唯一「真的能用」的方案 —— 不假装提交成功，也不会让访客填完一堆字
+然后看到空白页。代价是：没配邮件客户端的访客点了没反应。
+
+要换成真正在页面内提交，接 [Web3Forms](https://web3forms.com) ——
 免费 250 条/月，无需后端、无需备案、不存你的数据：
 
 1. 用要接收留言的邮箱在 web3forms.com 拿一个 Access Key（邮件里直接给）
@@ -109,6 +117,9 @@ python3 -m http.server 8080
   ...原有字段不动...
 </form>
 ```
+
+**同时要删掉** `index.html` 底部那段 `#contact-form` 的 submit 拦截脚本，
+否则它 `preventDefault()` 会把 Web3Forms 的提交也拦下来。
 
 3. 提交后会跳到 Web3Forms 的致谢页。要留在本站，加一行：
 
@@ -136,12 +147,15 @@ git remote add origin git@github.com:hesu-workshop/hesu-workshop.github.io.git
 git push -u origin main
 ```
 
-**推之前先确认一件事**：workflow 文件需要 `workflow` scope 才能推送，否则会被 GitHub 拒收
-（报 `refusing to allow an OAuth App to create or update workflow`）。补权限：
+**推之前先确认一件事**：走 HTTPS + OAuth token 推送时，workflow 文件需要 `workflow` scope，
+否则会被 GitHub 拒收（报 `refusing to allow an OAuth App to create or update workflow`）。补权限：
 
 ```bash
 gh auth refresh -s workflow
 ```
+
+**用 SSH 协议推则不受这个限制** —— SSH 密钥不归 OAuth scope 管。本仓库配的是 SSH，
+所以这套流程没有踩到过这个坑。
 
 推上去后，Actions 会自动跑「校验 → 发布」。第一次跑约 40 秒，
 站点出现在 `https://hesu-workshop.github.io/`。
@@ -150,11 +164,13 @@ gh auth refresh -s workflow
 
 | 阶段 | 检查什么 | 失败就 |
 | --- | --- | --- |
-| verify | `projects.json` 结构合法；`published` 条目必须有链接 | 不发布 |
-| verify | 三个页面引用的本地图片/CSS 是否都存在 | 不发布 |
+| verify | `projects.json` 结构合法：`id` 唯一、`status` 取值合法、`published` 条目至少一个链接、链接必须是 http(s) | 不发布 |
+| verify | 四个页面（`index` / `brand` / `404` / `tokens.css`）引用的本地图片/CSS **逐个存在** | 不发布 |
 | deploy | 只打包站点文件（排除 `.github`、README） | — |
 
 第二条是专门为了防「改了文件名忘了改引用」——这种错误在本地看着正常，上线 404。
+`manifest.webmanifest` 就曾被漏在 `cp` 列表外（页面引用了它，发布时没带上），
+正是靠对着 `cp` 逐项核对才发现的。
 
 ## 颜色与可读性
 
@@ -204,4 +220,5 @@ python3 build_app.py       # 重新生成整套位图成品（改了配色才需
 - **域名**。`hesu.cn` / `hesu.com` / `hesu.org` 已被占；**`hesu.works` 实测可注册**（`dig` 双空），
   `hesu.studio` / `hesu.design` / `hesu.dev` / `hesu.io` / `hesu.net` 同样空。买下 `hesu.works` 后
   `hello@hesu.works` 即可启用；在此之前它是占位。
-- **微信二维码**。`index.html` 的联系栏留了「待填」。
+- **微信二维码**。联系栏现在是「留言时留微信号，我加你」，不放二维码 ——
+  二维码一旦贴上去，过期或换号就成了死图。真要做，先确认这个号两年后还在。
