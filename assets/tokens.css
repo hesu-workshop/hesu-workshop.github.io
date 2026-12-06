@@ -507,9 +507,23 @@ img { max-width: 100%; height: auto; display: block; }
 
 .creed {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  /* 与 .pillars 同一个坑：auto-fit + minmax(210px) 在中等宽度会折成 3+1，
+     第四根「戒欺」孤零零占左边一格、右边空一大片，四根柱子的并列关系
+     也就断了。四根柱子是「四」这个语义，显式写四列，再在两个断点上
+     降成 2×2 和 1 列。 */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s3);
   margin-top: var(--s4);
+}
+
+/* 四列在中等宽度下每列只有 180px 左右，中文一行不到十字，
+   「问『为什么必须这样』」会被折成四五段。降成 2×2，仍保持成双的节奏。 */
+@media (max-width: 980px) {
+  .creed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .creed { grid-template-columns: 1fr; }
 }
 
 .creed-item {
