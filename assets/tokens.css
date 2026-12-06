@@ -603,7 +603,11 @@ img { max-width: 100%; height: auto; display: block; }
   border-style: dashed;
   background: transparent;
 }
-.work.is-placeholder .work-body { opacity: 0.72; }
+/* 占位卡不能用 opacity 压整块 —— 正文会掉到 2.4:1，读不清。
+   「未上线」这个语义交给虚线边框和「尚未上线」标签就够，
+   文字仍然要能正常读，因为它写的是「我们在做什么」。 */
+.work.is-placeholder .work-body h3,
+.work.is-placeholder .work-body p { color: var(--fg-muted); }
 
 /* ==========================================================================
    服务与报价
