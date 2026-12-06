@@ -455,13 +455,25 @@ img { max-width: 100%; height: auto; display: block; }
 
 .pillars {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  /* 原来是 repeat(auto-fit, minmax(240px, 1fr))。问题：容器宽 700px 时
+     恰好能塞进 2 列，第三项掉到第二行只占一格，右半边空出一个同色的
+     大方块（因为 .pillar 有 background，格子是空的所以露出 --line）。
+     三根轴线是「三」这个语义，不是「能塞几列塞几列」，所以显式写三列。 */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   overflow: hidden;
   margin-top: var(--s4);
+}
+
+/* 窄屏：三列会压到每列不足 200px，中文一行只剩十一二字，断得很难看。
+   直接改成单列堆叠，用分隔线代替原来的 1px 栅格缝。 */
+@media (max-width: 760px) {
+  .pillars {
+    grid-template-columns: 1fr;
+  }
 }
 
 .pillar {
