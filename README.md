@@ -197,6 +197,7 @@ python3 build_app.py       # 重新生成整套位图成品（改了配色才需
 - **商标近似检索**（第 9 / 42 / 35 类）。「禾溯」已有深圳前海禾溯科技有限公司等主体在先使用，
   注册前必查。这一步不做，官网、公众号、合同都会把名字锁死。
 - **标志矢量化**。当前是位图，屏幕用完全够，商标注册与大幅印刷必须换矢量。
-- **域名**。`hesu.cn` 已占用；`hesu-workshop.github.io` 能用但不适合长期对外。
-  `hello@hesu.works` 是占位，需先确认域名可用再启用。
+- **域名**。`hesu.cn` / `hesu.com` / `hesu.org` 已被占；**`hesu.works` 实测可注册**（`dig` 双空），
+  `hesu.studio` / `hesu.design` / `hesu.dev` / `hesu.io` / `hesu.net` 同样空。买下 `hesu.works` 后
+  `hello@hesu.works` 即可启用；在此之前它是占位。
 - **微信二维码**。`index.html` 的联系栏留了「待填」。

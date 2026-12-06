@@ -128,7 +128,7 @@ jobs:
         run: |
           # 只发布站点本身，不把 .github、README、脚本一起传上去
           mkdir -p _site
-          cp -R index.html brand.html 404.html favicon.ico data assets _site/
+          cp -R index.html brand.html 404.html favicon.ico manifest.webmanifest data assets _site/
           touch _site/.nojekyll
           echo "待发布 $(find _site -type f | wc -l) 个文件"
           find _site -type f | sed 's/^/  /'
