@@ -115,13 +115,13 @@
   mask-image: url("logo/mark-mask.png");
 }
 
-/* 横版组合（标志 + 中文 + 英文）：1155 × 408，比例 2.83:1
+/* 横版组合（标志 + 中文 + 英文）：1293 × 546，比例 2.368:1
    高度由 --mk-h 指定，宽度按比例算出来 —— 不依赖 aspect-ratio 推导宽度，
    因为块级元素 width:auto 会拉伸填满，拿不到比例。 */
 .mk-lockup {
   --mk-h: 30px;
   height: var(--mk-h);
-  width: calc(var(--mk-h) * 1155 / 408);
+  width: calc(var(--mk-h) * 1293 / 546);
   -webkit-mask-image: url("logo/lockup-h-mask.png");
   mask-image: url("logo/lockup-h-mask.png");
 }
