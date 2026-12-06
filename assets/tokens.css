@@ -559,9 +559,21 @@ img { max-width: 100%; height: auto; display: block; }
 
 .works {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  /* 同样是 auto-fit 的老问题：960px 下能塞 2 列，第三张卡孤零零占一行、
+     右边空一格。作品是「三张」这个既定数量，显式写三列，宽度不够就整齐降档。 */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s3);
   margin-top: var(--s4);
+}
+
+/* 三列在 900px 以下每张卡不足 270px，标题会折成三行。降成 2 列；
+   到 620px 以下再降成单列，卡片横向铺满反而更好读。 */
+@media (max-width: 900px) {
+  .works { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .works { grid-template-columns: 1fr; }
 }
 
 .work {
