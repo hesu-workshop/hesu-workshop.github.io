@@ -1,0 +1,143 @@
+name: Deploy to GitHub Pages
+
+# 静态站点没有构建步骤，所以不做「build」，只做「校验 → 发布」。
+# 校验失败就不发布，避免把坏数据推上线 —— 这是工坊四柱里「戒欺」的工程版本。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个发布；新推的排队等前一个完成，不并发抢写。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: 校验数据与链接
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验 projects.json 结构
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const p = 'data/projects.json';
+          let doc;
+          try {
+            doc = JSON.parse(fs.readFileSync(p, 'utf8'));
+          } catch (e) {
+            console.error(`✗ ${p} 不是合法 JSON：${e.message}`);
+            process.exit(1);
+          }
+          const err = [];
+          if (!Array.isArray(doc.works)) err.push('缺少 works 数组');
+          const seen = new Set();
+          (doc.works || []).forEach((w, i) => {
+            const at = `works[${i}]`;
+            if (!w.id) err.push(`${at} 缺 id`);
+            else if (seen.has(w.id)) err.push(`${at} id 重复：${w.id}`);
+            else seen.add(w.id);
+            for (const k of ['title', 'summary']) {
+              if (!w[k] || typeof w[k] !== 'string') err.push(`${at} 缺 ${k}`);
+            }
+            if (!Array.isArray(w.tags) || w.tags.length === 0) err.push(`${at} tags 为空`);
+            if (!['published', 'wip', 'archived'].includes(w.status)) {
+              err.push(`${at} status 只能是 published / wip / archived，当前 "${w.status}"`);
+            }
+            // published 必须有至少一个链接，否则「能点开就用」这条承诺是空的
+            if (w.status === 'published') {
+              const links = w.links || {};
+              if (Object.values(links).filter(Boolean).length === 0) {
+                err.push(`${at} 状态为 published 但没有任何链接`);
+              }
+            }
+            if (w.links) {
+              for (const [k, v] of Object.entries(w.links)) {
+                if (v && !/^https?:\/\//.test(v)) err.push(`${at} links.${k} 不是 http(s) 地址`);
+              }
+            }
+          });
+          if (err.length) {
+            err.forEach(e => console.error('✗ ' + e));
+            process.exit(1);
+          }
+          console.log(`✓ projects.json 通过，共 ${doc.works.length} 条`);
+          EOF
+
+      - name: 检查页面里引用的本地资源都存在
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const pages = ['index.html', 'brand.html', '404.html'];
+          const missing = [];
+          for (const page of pages) {
+            if (!fs.existsSync(page)) { missing.push(page); continue; }
+            const html = fs.readFileSync(page, 'utf8');
+            // 查 href/src 里的相对路径
+            for (const m of html.matchAll(/(?:href|src)="([^"#?]+)"/g)) {
+              const r = m[1];
+              if (/^(https?:|mailto:|data:|\/\/)/.test(r)) continue;
+              const rel = r.replace(/^\//, '').replace(/\/$/, '/index.html');
+              const base = path.join(r.startsWith('/') ? '' : path.dirname(page), rel);
+              const ok = fs.existsSync(base) || (r === '/' && fs.existsSync('index.html'));
+              if (!ok) missing.push(`${page} -> ${r}`);
+            }
+            // 查内联 style 里的 url(...)
+            for (const m of html.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+              const r = m[1];
+              if (/^(https?:|data:|#)/.test(r)) continue;
+              const base = r.startsWith('/') ? r.slice(1) : path.join(path.dirname(page), r);
+              if (!fs.existsSync(base)) missing.push(`${page} inline url -> ${r}`);
+            }
+          }
+          const css = fs.readFileSync('assets/tokens.css', 'utf8');
+          for (const m of css.matchAll(/url\("([^"]+)"\)/g)) {
+            const r = m[1];
+            if (/^(https?:|data:)/.test(r)) continue;
+            if (!fs.existsSync(path.join('assets', r))) missing.push(`tokens.css -> ${r}`);
+          }
+          if (missing.length) {
+            missing.forEach(x => console.error('✗ 缺文件: ' + x));
+            process.exit(1);
+          }
+          console.log('✓ 页面引用的本地资源齐全');
+          EOF
+
+  deploy:
+    name: 发布
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+
+      - name: 暂存要发布的文件
+        run: |
+          # 只发布站点本身，不把 .github、README、脚本一起传上去
+          mkdir -p _site
+          cp -R index.html brand.html 404.html favicon.ico data assets _site/
+          touch _site/.nojekyll
+          echo "待发布 $(find _site -type f | wc -l) 个文件"
+          find _site -type f | sed 's/^/  /'
+
+      - name: 打包站点
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+
+      - name: 部署
+        id: deployment
+        uses: actions/deploy-pages@v4

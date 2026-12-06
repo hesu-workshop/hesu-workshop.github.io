@@ -1,0 +1,34 @@
+{
+  "$comment": "作品数据源。修改此文件并 push，GitHub Actions 会校验其结构；前端目前为静态渲染，后续可改为读取本文件生成页面。",
+  "updated": "2026-12-06",
+  "works": [
+    {
+      "id": "yunbian",
+      "title": "云编 · 给 AI 编程助手装软件工程纪律",
+      "summary": "解决一个具体的麻烦：AI 写代码很快，但项目一多人就乱——文档三份互相矛盾、Agent 抢同一个版本号、老项目接不进流程。这套体系用单一真源、四道人门禁与不抢号的规则把它钉住。",
+      "tags": ["工程化", "开源"],
+      "status": "published",
+      "links": {
+        "repo": "https://github.com/PengCheng-H/yunbian"
+      }
+    },
+    {
+      "id": "yunbian-demo",
+      "title": "云编示例 · 一整套可抄的文档骨架",
+      "summary": "16 类文档、工序地图、门禁清单、周期审查与在线站点骨架。价值在于它把「该怎么写文档」这个空话，变成了可以直接复制的目录结构。",
+      "tags": ["文档体系", "示例"],
+      "status": "published",
+      "links": {
+        "repo": "https://github.com/PengCheng-H/yunbian-demo"
+      }
+    },
+    {
+      "id": "first-product",
+      "title": "第一个对外产品",
+      "summary": "工坊正在做的第一个能被陌生人付费的东西。方向收敛在「一个人的重复劳动」上，不做平台，不做广场。",
+      "tags": ["AI 应用", "在建"],
+      "status": "wip",
+      "links": {}
+    }
+  ]
+}

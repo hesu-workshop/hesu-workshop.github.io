@@ -1,0 +1,13 @@
+{
+  "name": "禾溯工坊 · HESU WORKSHOP",
+  "short_name": "禾溯工坊",
+  "description": "用 AI 与传统工艺的标准，做软件、硬件与智慧平台。杭州。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#2f4f43",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
