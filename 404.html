@@ -9,7 +9,11 @@
 <link rel="icon" type="image/png" href="/assets/favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="/assets/tokens.css">
 <style>
-.e404 { min-height: 60vh; display: flex; align-items: center; padding: var(--s6) 0; }
+/* .e404 与 .wrap 同时作用在同一个元素上。
+   这里不能写 padding: var(--s6) 0 —— 那个 0 会把 .wrap 的左右内边距覆盖掉，
+   整块内容就贴到屏幕左边缘（实测左距 0px，正文齐着边界）。
+   所以只给上下，左右沿用 .wrap 的 --s3。 */
+.e404 { min-height: 60vh; display: flex; align-items: center; padding-top: var(--s6); padding-bottom: var(--s6); }
 .e404 .code { font-family: var(--ff-mono); font-size: 12px; letter-spacing: 0.24em; color: var(--fg-faint); margin-bottom: var(--s2); }
 .e404 h1 { font-size: clamp(1.8rem, 4.4vw, 2.8rem); margin-bottom: var(--s3); }
 .e404 p { color: var(--fg-muted); max-width: 40ch; margin-bottom: var(--s4); }
