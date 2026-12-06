@@ -282,10 +282,17 @@
       <div class="contact-grid">
         <div>
           <!-- 表单接入说明：
-               此处 action 为占位。接 Web3Forms 时替换为 https://api.web3forms.com/submit
-               并在下方加 <input type="hidden" name="access_key" value="你的KEY">
-               免费额度 250 条/月，无需后端。详见 README.md -->
-          <form action="#" method="post" aria-label="联系表单">
+               当前用 mailto: 兜底 —— 点「发出去」会打开访客自己的邮件客户端，
+               主题与正文由 JS 拼好，收件人就是 hello@hesu.works。
+               这是没有后端时唯一「真的能用」的方案：不假装提交成功，
+               也不会让访客填完一堆字然后看到空白页。
+
+               接 Web3Forms（免费 250 条/月，无需后端）时可以原地替换成：
+                 <form action="https://api.web3forms.com/submit" method="POST">
+                 <input type="hidden" name="access_key" value="你的KEY">
+               并删掉下面那段 submit 拦截脚本。详见 README.md -->
+          <form id="contact-form" action="mailto:hello@hesu.works" method="post"
+                enctype="text/plain" aria-label="联系表单">
             <div class="field">
               <label for="f-name">怎么称呼</label>
               <input id="f-name" name="name" type="text" autocomplete="name" required>
@@ -318,7 +325,7 @@
         <div>
           <ul class="contact-list">
             <li><span class="k">Email</span><span>hello@hesu.works</span></li>
-            <li><span class="k">WeChat</span><span>待填</span></li>
+            <li><span class="k">WeChat</span><span>留言时留微信号，我加你</span></li>
             <li><span class="k">GitHub</span><a href="https://github.com/hesu-workshop" rel="noopener">hesu-workshop</a></li>
             <li><span class="k">City</span><span>杭州</span></li>
             <li><span class="k">Hours</span><span>周一至周五 10:00–19:00</span></li>
@@ -390,6 +397,37 @@
       nav.setAttribute('data-open', 'false');
       btn.setAttribute('aria-expanded', 'false');
     }
+  });
+})();
+</script>
+
+<script>
+/* 联系表单：没有后端时用 mailto 兜底。
+   不假装提交成功 —— 直接把访客写的内容拼进邮件草稿，
+   剩下由他自己在邮件客户端里点发送。接入 Web3Forms 后删掉这一段。 */
+(function () {
+  var form = document.getElementById('contact-form');
+  if (!form || form.action.indexOf('mailto:') !== 0) return;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = function (name) {
+      var el = form.elements[name];
+      return el && el.value ? el.value.trim() : '';
+    };
+    var el = form.elements['topic'];
+    var topicText = el && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : '';
+    var subject = '工坊咨询 · ' + (topicText || '未分类');
+    var body = [
+      '称呼：' + v('name'),
+      '联系方式：' + v('contact'),
+      '事项：' + topicText,
+      '',
+      '情况说明：',
+      v('message')
+    ].join('\n');
+    window.location.href = form.action
+      + '?subject=' + encodeURIComponent(subject)
+      + '&body=' + encodeURIComponent(body);
   });
 })();
 </script>
