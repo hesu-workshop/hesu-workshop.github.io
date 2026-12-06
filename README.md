@@ -96,7 +96,7 @@ python3 -m http.server 8080
 ## 联系表单
 
 当前用 **`mailto:` 兜底**：访客点「发出去」会打开他自己的邮件客户端，收件人是
-`hello@hesu.works`，主题与正文由页面里的 JS 从表单字段拼好（`<select>` 取的是显示文字
+`hefenghugo@gmail.com`，主题与正文由页面里的 JS 从表单字段拼好（`<select>` 取的是显示文字
 而不是英文 `value`，否则中文主题会变成 `brand` / `build`）。
 
 这是没有后端时唯一「真的能用」的方案 —— 不假装提交成功，也不会让访客填完一堆字
@@ -217,8 +217,8 @@ python3 build_app.py       # 重新生成整套位图成品（改了配色才需
 - **商标近似检索**（第 9 / 42 / 35 类）。「禾溯」已有深圳前海禾溯科技有限公司等主体在先使用，
   注册前必查。这一步不做，官网、公众号、合同都会把名字锁死。
 - **标志矢量化**。当前是位图，屏幕用完全够，商标注册与大幅印刷必须换矢量。
-- **域名**。`hesu.cn` / `hesu.com` / `hesu.org` 已被占；**`hesu.works` 实测可注册**（`dig` 双空），
-  `hesu.studio` / `hesu.design` / `hesu.dev` / `hesu.io` / `hesu.net` 同样空。买下 `hesu.works` 后
-  `hello@hesu.works` 即可启用；在此之前它是占位。
+- **域名**。`hesu.cn` / `hesu.com` / `hesu.org` 已被占。已选定 **`hesu-workshop.com`**
+  （邮箱走飞书，域名买下后建 `hello@hesu-workshop.com`）。在那之前，官网与仓库里的
+  对外联系邮箱一律是 `hefenghugo@gmail.com`，它真的能收信。
 - **微信二维码**。联系栏现在是「留言时留微信号，我加你」，不放二维码 ——
   二维码一旦贴上去，过期或换号就成了死图。真要做，先确认这个号两年后还在。
