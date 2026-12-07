@@ -92,35 +92,63 @@ python3 -m http.server 8080
 `projects.json` 先作为单一真源存在，由 Actions 校验结构。
 以后若要改成前端读取 JSON 生成卡片，数据结构不用再动。
 
-## 接入联系表单（10 分钟）
+## 联系表单（FormSubmit，需一次激活）
 
-现在表单 `action="#"`，点了不会发送。接 [Web3Forms](https://web3forms.com) ——
-免费 250 条/月，无需后端、无需备案、不存你的数据：
+表单 POST 到 `https://formsubmit.co/ajax/hefenghugo@gmail.com`，页面不跳转。
 
-1. 用要接收留言的邮箱在 web3forms.com 拿一个 Access Key（邮件里直接给）
-2. 改 `index.html` 里 `#contact` 段的 `<form>`：
+**上线后必须做一次激活，否则收不到任何留言：**
 
-```html
-<form action="https://api.web3forms.com/submit" method="POST" aria-label="联系表单">
-  <input type="hidden" name="access_key" value="你的KEY">
-  <input type="hidden" name="subject" value="禾溯工坊官网新留言">
-  <input type="hidden" name="from_name" value="禾溯工坊官网">
-  <input type="checkbox" name="botcheck" style="display:none">
-  ...原有字段不动...
-</form>
-```
+1. 打开官网，在表单里随便填一条提交
+2. `hefenghugo@gmail.com` 会收到一封 **「Activate Form」** 邮件
+3. 点开里面的链接即生效
 
-3. 提交后会跳到 Web3Forms 的致谢页。要留在本站，加一行：
+激活前提交的内容不会丢——FormSubmit 保留 30 天并在激活后补投。
 
-```html
-<input type="hidden" name="redirect" value="https://hesu-workshop.github.io/thanks.html">
-```
+### 为什么选 FormSubmit 而不是 Web3Forms
 
-（`thanks.html` 需要自己建，一句话就够。若暂时不想建，把 redirect 去掉，用它的默认页。）
+| | FormSubmit | Web3Forms |
+|---|---|---|
+| 需要注册/拿 key | 不需要 | 需要，且要邮箱验证 |
+| 条数 | 不限 | 250 条/月 |
+| 后台 | 无 | 有（30 天） |
 
-**为什么不用自建后端**：一个只收留言的表单，自建后端意味着服务器、域名、备案、
-反垃圾、可用性 —— 五件跟「收留言」无关的事。免费的托管表单把这五件都省了。
-真到了每天几十条的量，再接自己的库，那时也更清楚要存什么。
+只有一个人接咨询，条数远到不了 250，且不需要后台——选少一道手续的那个。
+
+### 代码里规避的三个坑
+
+**1. `{"success":"false"}` 是字符串。**
+AJAX 失败时 FormSubmit 也返回 HTTP 200，body 是 `{"success":"false"}`。
+`"false"` 是非空字符串，`if (res.success)` 会判为真 —— 明明没发出去却显示「发送成功」。
+所以代码里一律用 `=== 'true'` 严格比较。
+
+**2. 关掉 reCAPTCHA，改用蜜罐。**
+FormSubmit 默认挂 Google reCAPTCHA。国内网络下 reCAPTCHA 常加载失败，
+会让整个表单不可用。这里设 `_captcha=false`，用 `_honey` 蜜罐字段防机器人 ——
+B 端咨询被刷的概率，远低于验证码加载失败造成的损失。
+
+代价：**`_autoresponse` 自动回复随之失效**（FormSubmit 明确说关了验证码或用 AJAX 时都不生效）。
+所以成功提示写在页面上，让访客当场看到，而不是等一封可能进垃圾箱的自动回信。
+
+**3. 表单挂了要有退路。**
+失败时不是弹一句「失败」就完事 —— 会显示一个「改用邮件发送」链接，
+把访客已经填的内容拼成 mailto 草稿。**填过的字不能白填。**
+
+### 已做的测试
+
+用 jsdom 在真实 DOM 上跑了 6 个场景、13 条断言，全部通过：
+
+| 场景 | 断言 |
+|---|---|
+| 正常成功 | 显示「已收到」，不显示降级入口 |
+| 未激活 | 不误报成功，提示未激活，降级入口出现且带上已填内容 |
+| 一般失败 | 不误报成功，降级入口出现 |
+| 网络异常 | 不误报成功，按钮恢复可用 |
+| 蜜罐被填 | 不发请求 |
+| 必填为空 | 不发请求 |
+
+**未能验证的**：真实提交（我这边出口 IP 被 Cloudflare 拦，返回 521）。
+激活那一步只能你本人做一次，做完建议自己发一条测试确认收到。
+
 
 ## 部署到 GitHub Pages
 

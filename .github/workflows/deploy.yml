@@ -127,6 +127,9 @@ jobs:
       - name: 暂存要发布的文件
         run: |
           # 只发布站点本身，不把 .github、README、脚本一起传上去
+          # 注意：本站用 Actions 发布（build_type=workflow），
+          # 此时 GitHub 会忽略仓库里的 CNAME 文件，自定义域只认 Pages 设置/API。
+          # 所以这里不需要打包 CNAME —— 放了也不会生效，反而误导后来人。
           mkdir -p _site
           cp -R index.html brand.html 404.html favicon.ico manifest.webmanifest data assets _site/
           touch _site/.nojekyll

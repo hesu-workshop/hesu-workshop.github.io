@@ -281,18 +281,29 @@
 
       <div class="contact-grid">
         <div>
-          <!-- 表单接入说明：
-               当前用 mailto: 兜底 —— 点「发出去」会打开访客自己的邮件客户端，
-               主题与正文由 JS 拼好，收件人就是 hefenghugo@gmail.com。
-               这是没有后端时唯一「真的能用」的方案：不假装提交成功，
-               也不会让访客填完一堆字然后看到空白页。
+          <!-- 表单：FormSubmit 转发到邮箱（免费、无限条、无需注册）。
+               选择它的理由：不需要 API key，也不需要注册验证，
+               激活后即刻可用；Web3Forms 虽有后台但必须先拿 key，多一道人工步骤。
 
-               接 Web3Forms（免费 250 条/月，无需后端）时可以原地替换成：
-                 <form action="https://api.web3forms.com/submit" method="POST">
-                 <input type="hidden" name="access_key" value="你的KEY">
-               并删掉下面那段 submit 拦截脚本。详见 README.md -->
-          <form id="contact-form" action="mailto:hefenghugo@gmail.com" method="post"
-                enctype="text/plain" aria-label="联系表单">
+               首次使用需激活：提交一次后，hefenghugo@gmail.com 会收到一封
+               「Activate Form」邮件，点开即生效。未激活前提交不会丢——
+               FormSubmit 会保留并在激活后补投。
+
+               两个坑已规避：
+               1. AJAX 失败时返回 {"success":"false"}，其中 "false" 是**字符串**，
+                  if (res.success) 会被判为真，导致明明没发出去却显示成功。
+                  所以下面用 === "true" 严格比较。
+               2. _captcha 关闭：reCAPTCHA 在国内常加载失败，会直接让表单不可用。
+                  改用 _honey 蜜罐字段防机器人——B 端咨询被刷的概率远低于
+                  验证码加载失败造成的损失。
+               详见 README「联系表单」一节。 -->
+          <form id="contact-form"
+                action="https://formsubmit.co/ajax/hefenghugo@gmail.com"
+                method="POST" aria-label="联系表单">
+            <input type="hidden" name="_subject" value="禾溯工坊官网 · 新咨询">
+            <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="_captcha" value="false">
+            <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
               <label for="f-name">怎么称呼</label>
               <input id="f-name" name="name" type="text" autocomplete="name" required>
@@ -316,8 +327,12 @@
               <textarea id="f-msg" name="message" required></textarea>
             </div>
             <button class="btn" type="submit">发出去</button>
-            <p class="form-note">
+            <p class="form-note" id="form-status" role="status" aria-live="polite">
               这个表单只用来收留言，不收集其他信息。两天内回。若两天没回，直接发邮件催。
+            </p>
+            <p class="form-note" id="form-fallback" hidden>
+              <a id="form-fallback-link" href="mailto:hefenghugo@gmail.com">改用邮件发送</a>
+              —— 会带上你已填的内容，不用重填。
             </p>
           </form>
         </div>
@@ -402,20 +417,39 @@
 </script>
 
 <script>
-/* 联系表单：没有后端时用 mailto 兜底。
-   不假装提交成功 —— 直接把访客写的内容拼进邮件草稿，
-   剩下由他自己在邮件客户端里点发送。接入 Web3Forms 后删掉这一段。 */
+/* 联系表单：POST 到 FormSubmit 的 AJAX 端点，页面不跳转。
+   三个必须处理好的地方：
+   1. FormSubmit 的 AJAX 成功时返回 {"success":"true"}，失败时是 {"success":"false"}。
+      两个值都是**字符串**，所以 if (res.success) 会把 "false" 判成真。
+      这里一律用 === 'true' / === 'false' 严格比较。
+   2. 首次使用未激活时，返回的也是 success:false，message 含 Activation。
+      不能把它当成发送成功，也不能只说「失败」——要明确告诉访客该发邮件。
+   3. 网络异常与超时都要有兜底，不能让按钮一直停在「发送中」。 */
 (function () {
   var form = document.getElementById('contact-form');
-  if (!form || form.action.indexOf('mailto:') !== 0) return;
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var v = function (name) {
-      var el = form.elements[name];
+  if (!form || form.action.indexOf('formsubmit.co') === -1) return;
+
+  var statusEl = document.getElementById('form-status');
+  var fallbackEl = document.getElementById('form-fallback');
+  var fallbackLink = document.getElementById('form-fallback-link');
+  var btn = form.querySelector('button[type=submit]');
+  var btnText = btn ? btn.textContent : '发出去';
+  var busy = false;
+
+  function say(msg, isError) {
+    if (!statusEl) return;
+    statusEl.textContent = msg;
+    statusEl.style.color = isError ? '#9C3A2E' : '';
+  }
+
+  // 把已填内容拼成 mailto 草稿。表单挂了也不让访客白填一遍。
+  function buildMailto() {
+    var v = function (n) {
+      var el = form.elements[n];
       return el && el.value ? el.value.trim() : '';
     };
-    var el = form.elements['topic'];
-    var topicText = el && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : '';
+    var sel = form.elements['topic'];
+    var topicText = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : '';
     var subject = '工坊咨询 · ' + (topicText || '未分类');
     var body = [
       '称呼：' + v('name'),
@@ -424,10 +458,83 @@
       '',
       '情况说明：',
       v('message')
-    ].join('\n');
-    window.location.href = form.action
+    ].join('\r\n');
+    return 'mailto:hefenghugo@gmail.com'
       + '?subject=' + encodeURIComponent(subject)
       + '&body=' + encodeURIComponent(body);
+  }
+
+  function showFallback() {
+    if (!fallbackEl || !fallbackLink) return;
+    fallbackLink.href = buildMailto();
+    fallbackEl.hidden = false;
+  }
+
+  function reset() {
+    busy = false;
+    if (btn) { btn.disabled = false; btn.textContent = btnText; }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+
+    // 蜜罐字段被填 = 机器人，静默丢弃，不给它反馈
+    var honey = form.elements['_honey'];
+    if (honey && honey.value) return;
+
+    // 先用浏览器自带的校验拦一道，避免空表单发出
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    busy = true;
+    if (btn) { btn.disabled = true; btn.textContent = '发送中…'; }
+    say('正在发送…', false);
+
+    var data = new FormData(form);
+
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+
+    fetch(form.action, {
+      method: 'POST',
+      body: data,
+      headers: { 'Accept': 'application/json' },
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        var ok = res && res.success === 'true';
+        var msg = (res && res.message) ? String(res.message) : '';
+
+        if (ok) {
+          form.reset();
+          say('已收到。两天内回你，急事可以直接发邮件到 hefenghugo@gmail.com。', false);
+          reset();
+          return;
+        }
+
+        // 未激活：这是配置问题，不是访客的问题，必须给可用的退路
+        if (/activ/i.test(msg)) {
+          say('表单尚未激活，暂时收不到。请用下面的邮件方式发给我，抱歉。', true);
+        } else {
+          say('没发出去（' + (msg || '网络或服务异常') + '）。请用下面的邮件方式发给我。', true);
+        }
+        showFallback();
+        reset();
+      })
+      .catch(function (err) {
+        if (timer) clearTimeout(timer);
+        var timeout = err && err.name === 'AbortError';
+        say(timeout
+          ? '发送超时。请用下面的邮件方式发给我。'
+          : '发送失败。请用下面的邮件方式发给我。', true);
+        showFallback();
+        reset();
+      });
   });
 })();
 </script>
