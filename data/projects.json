@@ -24,11 +24,13 @@
     },
     {
       "id": "first-product",
-      "title": "第一个对外产品",
-      "summary": "工坊正在做的第一个能被陌生人付费的东西。方向收敛在「一个人的重复劳动」上，不做平台，不做广场。",
-      "tags": ["AI 应用", "在建"],
+      "title": "面向具体岗位的 AI 工具",
+      "summary": "不做平台，不做广场。只解决一类人每天重复做的那件事：把大模型接进他已经习惯的工作流里，让产出从「要花半天」变成「点一下，然后人审一遍」。",
+      "tags": ["AI 应用", "定制"],
       "status": "wip",
-      "links": {}
+      "links": {
+        "contact": "https://hesu-workshop.github.io/#contact"
+      }
     }
   ]
 }
